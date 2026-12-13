@@ -105,8 +105,10 @@ INCLUDE GRCPSD.EXT								;AN000;
 										;AN000;
 INT_2FH_DRIVER	PROC  NEAR							;AN000;
 	JMP	INT_2FH 							;AN000;
-PRT_SCR_2FH_NUMBER EQU		15H	; 2FH Multiplex interrupt number	;AN000;
+PRT_SCR_2FH_NUMBER EQU		0ACH	; 2FH Multiplex interrupt number	;AN000;
 					;  assigned to Print Screen.		;AN000;
+					; 15H is MSCDEX's, which then said it
+					;  was not installed (PD0255)
 OLD_INT_2FH	DD    ? 		; Pointer to next 2FH interrupt handler ;AN000;
 RESIDENT_CODE_SEG	DW   ?	; Segment for installed stuff			;AN000;
 SHARED_DATA_AREA_PTR	DW   ?	; Offset of the start of the			;AN000;

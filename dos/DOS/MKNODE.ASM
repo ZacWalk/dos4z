@@ -177,8 +177,9 @@ EVENZ:
 yesdirty:
         POP     ES
         POP     CX
-        INC     DX
-        LOOP    ZERODIR
+        ADD     DX,1                    ; INC DX left HIGH_SECTOR alone, so a
+        ADC     [HIGH_SECTOR],0         ;  directory across a 64K-sector line
+        LOOP    ZERODIR                 ;  zeroed sectors 32 MB too low (PD0255)
         MOV     AX,[LASTENT]
         INC     AX
         CLC

@@ -1,4 +1,4 @@
-0150
+0151
 COMMON   0006 0038
 0001 U 0000 "Incorrect DOS version",CR,LF
 0002 U 0000 "%1 already installed",CR,LF
@@ -523,7 +523,7 @@ ANSI     540c 0001
 0010 U 0000 "Invalid parameter - %1",CR,LF
 IFSFUNC  544c 0001
 0004 U 0001 "Invalid configuration",CR,LF
-MSBIO    548b 0019
+MSBIO    548b 0022
 0003 U 0000 13,10,"Unrecognized command in CONFIG.SYS"
 0004 U 0000 13,10,"$"
 0005 U 0000 13,10,"Sector size too large in file $"
@@ -543,16 +543,19 @@ MSBIO    548b 0019
 0020 U 0000 13,10,"Insert diskette for drive "
 0021 U 0000 "A: and press any key when ready",13,10,10,0
 0022 U 0000 13,10,"Bad command or parameters - $"
-0023 U 0002 "WARNING! SHARE should be loaded for large media",13,10,"$"
-BOOT     58c2 0001
+0023 U 0000 13,10,"MS-DOS is bypassing your CONFIG.SYS and AUTOEXEC.BAT files.",13,10,"$"
+0024 U 0000 13,10,"MS-DOS will prompt you to confirm each CONFIG.SYS command.",13,10,"$"
+0025 U 0000 " [Y,N]?$"
+0026 U 0000 "Process AUTOEXEC.BAT [Y,N]?$"
+BOOT     5972 0001
 0001 U 0000 13,10,"Non-System disk or disk error",13,10
 	"Replace and press any key when ready",13,10,0
-DBCSDOS  5940 0000
-MSDOS    5954 0003
+DBCSDOS  59f0 0000
+MSDOS    5a04 0003
 0001 U 0001 13,10,"Divide overflow",13,10
 0002 U 0002 "y"
 0003 U 0002 "n"
-PSPRINT  59b5 0007
+PSPRINT  5a65 0007
 0002 U 0000 " error reading file",CR,LF,FORMFD,BELL,"$"
 0003 U 0000 CR,LF,LF,"File canceled by operator",CR,FORMFD,BELL
 0004 U 0000 "File allocation table bad drive "
@@ -560,7 +563,7 @@ PSPRINT  59b5 0007
 0006 U 0000 "List output is not assigned to a device",CR,LF
 0007 U 0000 "PSPRINT is allready installed",CR,LF
 0008 U 0000 "PSPRINT/PRINT conflict",CR,LF
-BACKUP   5b2b 0023
+BACKUP   5bdb 0023
 0002 U 0000 CR,LF,"Insufficient memory",CR,LF
 0006 U 0000 CR,LF,"Invalid drive specification",CR,LF
 0014 U 0000 CR,LF,"Source and target drives are the same",CR,LF
@@ -586,9 +589,9 @@ BACKUP   5b2b 0023
 0032 U 0000 CR,LF,"Disk full error writing to BACKUP Log File",CR,LF
 0034 U 0000 CR,LF
 0035 U 0001 CR,LF,"Cannot FORMAT nonremovable drive %1:",CR,LF
-BASIC    60bc 0001
+BASIC    616c 0001
 0001 U 0001 "Cannot exec BASICA.COM"
-COMP     60f6 0013
+COMP     61a6 0013
 0004 U 0000 "10 Mismatches - ending compare",CR,LF
 0006 U 0000 "Compare error at OFFSET %1",CR,LF
 0007 U 0000 "File 1 = %1",CR,LF
@@ -602,7 +605,7 @@ COMP     60f6 0013
 0019 U 0000 "%1 and %2",CR,LF
 0020 U 0000 CR,LF
 0023 U 0000 "Files compare OK",CR,LF
-DISKCOMP 6327 0016
+DISKCOMP 63d7 0016
 0004 U 0000 "Do not specify filename(s)",CR,LF
 	"Command format: DISKCOMP d: d: [/1][/8]",LF,CR
 0005 U 0000 CR,LF,"Invalid drive specification",CR,LF
@@ -627,7 +630,7 @@ DISKCOMP 6327 0016
 0020 U 0000 CR,LF,"Compare process ended",CR,LF
 0021 U 0000 CR,LF,"Compare OK",CR,LF
 0022 U 0000 CR,LF
-DISKCOPY 67b9 0018
+DISKCOPY 6869 0018
 0002 U 0000 CR,LF
 0004 U 0000 "Do not specify filename(s)",CR,LF
 	"Command Format: DISKCOPY d: d: [/1]",CR,LF
@@ -655,9 +658,9 @@ DISKCOPY 67b9 0018
 0021 U 0000 CR,LF,"Copy process ended",CR,LF
 0022 U 0000 CR,LF,"SOURCE diskette bad or incompatible"
 0023 U 0000 CR,LF,"TARGET diskette bad or incompatible"
-LABL     6cc5 0001
+LABL     6d75 0001
 0009 U 0003 CR,LF,"Delete current volume label (Y/N)? "
-MODE     6d12 0068
+MODE     6dc2 0068
 0003 U 0000 CR,LF,"Must specify COM1, COM2, COM3 or COM4",CR,LF
 0004 U 0000 CR,LF,"Resident portion of MODE loaded",CR,LF
 0005 U 0000 CR,LF,"Illegal device name",CR,LF
@@ -726,7 +729,7 @@ MODE     6d12 0068
 0071 U 0002 "write of font file to device",0
 0072 U 0002 "selected",0
 0073 U 0002 "system",0
-RESTORE  792c 0020
+RESTORE  79dc 0020
 0002 U 0000 CR,LF,"Source and target drives are the same",CR,LF
 0003 U 0000 CR,LF,"Invalid number of parameters",CR,LF
 0006 U 0000 CR,LF,"Invalid drive specification",CR,LF
@@ -752,7 +755,7 @@ RESTORE  792c 0020
 	"Replace the file (Y/N)?",CR,LF
 0023 U 0000 "Diskette: %1",CR,LF
 0025 U 0000 07
-SELECT   7e34 0016
+SELECT   7ee4 0016
 0004 U 0000 "Invalid SELECT boot media",CR,LF,CR,LF
 	"Insert INSTALL diskette in drive A:, then retry"
 0005 U 0000 "Invalid disk/diskette media",cr,lf,cr,lf
@@ -787,12 +790,12 @@ SELECT   7e34 0016
 	"Press Enter to continue, or Esc to exit SELECT.",CR,LF
 0019 U 0001 "Insert the INSTALL Diskette in drive A:",CR,LF,CR,LF
 	"Press Enter to continue.",CR,LF
-TREE     854f 0004
+TREE     85ff 0004
 0002 U 0000 "Directory PATH listing for Volume %1",CR,LF
 0003 U 0000 "Directory PATH listing",CR,LF
 0004 U 0000 "No sub-directories exist",CR,LF,LF
 0007 U 0000 "읕처"
-REPLACE  860e 0009
+REPLACE  86be 0009
 0003 U 0000 CR,LF,"No files replaced",CR,LF
 0004 U 0000 CR,LF,"No files added",CR,LF
 0013 U 0000 CR,LF,"Replacing %1",CR,LF
@@ -802,7 +805,7 @@ REPLACE  860e 0009
 0017 U 0000 CR,LF,"No files found - %1",CR,LF
 0022 U 0000 CR,LF,"Replace %1? (Y/N)"
 0023 U 0000 CR,LF,"Add %1? (Y/N)"
-XCOPY    879a 0018
+XCOPY    884a 0018
 0004 U 0000 "Does %1 specify a file name",CR,LF
 	"or directory name on the target",CR,LF
 	"(F = file, D = directory)?"
@@ -823,7 +826,7 @@ XCOPY    879a 0018
 0032 U 0000 "%1",CR,LF
 0033 U 0000 "%1%2 (Y/N)?"
 0034 U 0000 "%1\%2 (Y/N)?"
-VDISK    8aa6 0013
+VDISK    8b56 0013
 0002 U 0000 "Insufficient memory",CR,LF
 0003 U 0000 "MS-DOS Version 4.0z, VDISK virtual disk %1",CR,LF
 0004 U 0000 "   Buffer size adjusted",CR,LF
@@ -838,7 +841,7 @@ VDISK    8aa6 0013
 0013 U 0000 "VDISK not installed - "
 0014 U 0000 "   Extender Card switches",CR,LF
 	"do not match system memory size",CR,LF,CR,LF
-GRAFTABL 8d4c 0009
+GRAFTABL 8dfc 0009
 0002 U 0000 "Active Code Page: %1",CR,LF
 0003 U 0000 "Previous Code Page: %1",CR,LF
 0004 U 0000 "None",NULL
@@ -852,7 +855,7 @@ GRAFTABL 8d4c 0009
 	"    860  - Portuguese Graphic Character Set",CR,LF
 0010 U 0002 "    863  - Canadian French Graphic Character Set",CR,LF
 	"    865  - Nordic Graphic Character Set",CR,LF
-FASTOPEN 9001 0016
+FASTOPEN 90b1 0016
 0004 U 0000 CR,LF,"FASTOPEN installed",CR,LF
 0005 U 0000 CR,LF,"FASTOPEN already installed",CR,LF
 0006 U 0000 CR,LF,"Incorrect parameter",CR,LF
@@ -869,7 +872,7 @@ FASTOPEN 9001 0016
 0017 U 0000 CR,LF,"Cannot use FASTOPEN for drive %1",CR,LF
 0018 U 0000 CR,LF,"Too many extent entries",CR,LF
 0019 U 0000 CR,LF,"Too many file/directory entries",CR,LF
-APPEND   9383 0009
+APPEND   9433 0009
 0001 U 0000 "Incorrect APPEND version",CR,LF
 0002 U 0000 "Invalid path",CR,LF
 0003 U 0000 "Invalid parameter",CR,LF
@@ -879,7 +882,7 @@ APPEND   9383 0009
 0007 U 0000 "APPEND / TopView Conflict",CR,LF
 0008 U 0000 "Incorrect DOS version",CR,LF
 0009 U 0000 "APPEND already installed",CR,LF
-GRAPHICS 951a 0012
+GRAPHICS 95ca 0012
 0005 U 0000 "Invalid parameter:  %1",CR,LF
 0007 U 0000 "Duplicate parameters not allowed",CR,LF
 0009 U 0000 "Cannot find GRAPHICS profile",CR,LF
@@ -892,14 +895,14 @@ GRAPHICS 951a 0012
 0016 U 0000 "Printer type not in GRAPHICS profile",CR,LF
 0017 U 0000 "/B invalid with a black and white printer",CR,LF
 0018 U 0000 "Unable to reload with profile supplied",CR,LF
-DISPLAY  97de 0003
+DISPLAY  988e 0003
 0002 U 0000 "%1 code page driver cannot be initialized",CR,LF,BELL
 0008 U 0000 "Insufficient memory",CR,LF,BELL
 0012 U 0000 "Invalid syntax on DISPLAY.SYS code page driver",CR,LF,BELL
-PRINTER  98ad 0002
+PRINTER  995d 0002
 0002 U 0000 "%1 code page driver cannot be initialized",CR,LF,BELL
 0012 U 0000 "Invalid syntax on PRINTER.SYS code page driver",CR,LF,BELL
-KEYB     994e 0016
+KEYB     99fe 0016
 0002 U 0000 "Current keyboard code: %1"
 0003 U 0000 "Current keyboard ID: %1"
 0004 U 0000 "  code page: %1",CR,LF
@@ -916,8 +919,8 @@ KEYB     994e 0016
 0015 U 0000 "Code page specified is inconsistent with the selected code page",CR,LF
 0016 U 0001 "Keyboard ID specified is inconsistent with the selected keyboard layout",CR,LF
 0017 U 0000 "Unable to create KEYB table in resident memory",CR,LF
-REDIRSYS 9d29 0000
-MEM      9d3d 0042
+REDIRSYS 9dd9 0000
+MEM      9ded 0042
 0010 U 0000  CR,LF
 0011 U 0000  "  Address     Name          Size       Type ",CR,LF
 0012 U 0000  "  컴컴컴�     컴컴컴컴     컴컴컴     컴컴컴",CR,LF
@@ -960,7 +963,7 @@ MEM      9d3d 0042
 0049 U 0000  "Program",0
 0050 U 0000  "Environment",0
 0051 U 0000  "Data",0
-REDIR    a37b 0029
+REDIR    a42b 0029
 0004 U 0000 "Network has not been started",CR,LF
 0050 U 0000 "NET809: Network request not supported",CR,LF,0
 0051 U 0000 "NET801: Remote computer not listening",CR,LF,0
@@ -990,7 +993,7 @@ REDIR    a37b 0029
 0084 U 0004 "NET819: Network name limit exceeded",CR,LF,0
 0085 U 0004 "NET802: Duplicate name on network",CR,LF,0
 0088 U 0000 "NET825: Network data fault",CR,LF,0
-XMA2EMS  a9f9 0030
+XMA2EMS  aaa9 0030
 0001 U 0000 CR,LF,"$"
 0002 U 0000 "XMA2EMS: Expanded Memory Manager",CR,LF
 	"(c)Copyright Microsoft Corporation 1988                     All rights reserved",CR,LF,"$"
@@ -1022,7 +1025,7 @@ XMA2EMS  a9f9 0030
 0028 U 0000 "    "," KB OK","$"
 0029 U 0000 "     ",CR,LF,"$"
 0030 U 0000 "$"
-FILESYS  b040 0007
+FILESYS  b0f0 0007
 0010 U 0003  "  PAUSED  %1   %2   %3",CR,LF
 0011 U 0001  "          %1   %2   %3",CR,LF
 0012 U 0001  "          Local   IFS",CR,LF
@@ -1030,7 +1033,7 @@ FILESYS  b040 0007
 0014 U 0001  "  ______  ______  _________   ___________________",CR,LF,CR,LF
 0015 U 0003  "No entries found",CR,LF
 0016 U 0003  "  ERROR   %1   %2   %3",CR,LF
-FDISK    b1bb 0122
+FDISK    b26b 0122
 0004 U 0000 "Cannot FDISK with network loaded",CR,LF
 0005 U 0000 "No fixed disks present",CR,LF
 0006 U 0000 "Error reading fixed disk",CR,LF
@@ -1153,7 +1156,7 @@ FDISK    b1bb 0122
 1114 U 0001 "Invalid partition table",0
 1115 U 0001 "Error loading operating system",0
 1116 U 0001 "Missing operating system",0
-XMAEM    cdba 0006
+XMAEM    ce6a 0006
 0001 U 0000 "80386 XMA Emulator Version 1.10",CR,LF
 	"         (C) Copyright IBM Corporation 1987, 1988  All rights reserved",CR,LF,CR,LF,"$"
 0002 U 0000 "80386 XMA Emulator installed",CR,LF,"$"
@@ -1165,7 +1168,7 @@ XMAEM    cdba 0006
 	"     Parameter value must specify 64 pages or greater",CR,LF,"$"
 0006 U 0000 "80386 XMA Emulator not installed",CR,LF
 	"     Insufficient memory for requested parameter value",CR,LF,"$"
-UPDATE   d073 0013
+UPDATE   d123 0013
 0100 U 0000 CR,LF,"- Enter your keyboard code: "
 0110 U 0000 "US"                    ;DEFAULT KEYBOARD CODE
 0120 U 0000 CR,LF,"- Enter the drive which contains files to be",CR,LF

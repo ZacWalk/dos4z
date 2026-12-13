@@ -1753,15 +1753,13 @@ sigfound:			; signature was found, now check version
 	CMP	BYTE PTR cs:[bx+10], "0"
 	JNZ	TRY5
 	MESSAGE FTESTHARD,<"VERSION 2.0 MEDIA",CR,LF>
-	JMP	SHORT COPYBPB
+	JMP	COPYBPB
 
 SetRet_Brdg:
 	jmp	SETRET
 
 UNKNOWNJ:
 	JMP	UNKNOWN 			;Unformatted or illegal media.
-UNKNOWN3_0_J:					;AN012;Legally formatted media,
-	jmp	Unknown3_0			;AN012; although, content might be bad.
 
 ; Another system's name - mkfs.fat's, Windows 95's, a camera's - says
 ; nothing about the BPB behind it, so the BPB has to speak for itself. It is
@@ -1805,11 +1803,18 @@ Check_BPB_Jump:
 
 TRY5:
 	call	Cover_Fdisk_Bug 		;AN010;
+	CMP	WORD PTR cs:[bx+7],"0" SHL 8 + "1" ; "10." is OS/2 1.x, whose BPB
+	JNZ	TRY6				   ;  can be trusted (4.01)
+	CMP	BYTE PTR cs:[bx+9],"."
+	JZ	COPYBPB
+TRY5_Unknown3_0:
+	JMP	Unknown3_0
+TRY6:
 	CMP	WORD PTR cs:[bx+8],"." SHL 8 + "3"
-	jb	Unknown3_0_J			;AN012; Must be 2.1 boot record. Do not trust it, but still legal.
+	jb	TRY5_Unknown3_0			;AN012; Must be 2.1 boot record. Do not trust it, but still legal.
 	JNZ	COPYBPB 			;AN007; Honor OS2 boot record, or DOS 4.0 version
 	cmp	byte ptr cs:[bx+10],"1"         ;do not trust 3.0 boot record. But still legal J.K. 4/15/86
-	jb	UnKnown3_0_J			;AN012; if version >= 3.1, then O.K.
+	jb	TRY5_Unknown3_0			;AN012; if version >= 3.1, then O.K.
 	Message ftestHard,<"VERSION 3.1 OR ABOVE MEDIA",CR,LF>
 
 COPYBPB:

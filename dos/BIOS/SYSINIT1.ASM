@@ -152,6 +152,7 @@ ASSUME	CS:SYSINITSEG,DS:NOTHING,ES:NOTHING,SS:NOTHING
 	EXTRN	INT24:NEAR,MEM_ERR:NEAR
 	EXTRN	DOCONF:NEAR
 	extrn	Multi_Pass:NEAR 			;AN024;
+	extrn	Boot_Shell:NEAR 			; 4.0z F5 and F8
 	extrn	BadLoad:near
 	extrn	Error_Line:near
 
@@ -272,7 +273,7 @@ CONFBOT 		DW	?
 ALLOCLIM		DW	?
 FOOSTRNG		DB	"A:\",0
 COMMAND_LINE		DB	2,0,"P" ;Default Command.com Args
-			DB	29 DUP (0)
+			DB	125 DUP (0)	; 128 bytes, as a command tail (4.0z)
 ZERO			DB	0
 SepChr			DB	0
 LineCount		dw	0	;AN000;  Line count in config.sys
@@ -312,7 +313,7 @@ CheckSum		dw	0	;AN000; Used by Sum_up
 Ldexec_FCB		db	20 dup (' ')	;AN000;big enough
 Ldexec_Line		db	0		;AN000;# of parm characters
 Ldexec_start		db	' '		;AN000;
-Ldexec_parm		db	80 dup (0)	;AN000;
+Ldexec_parm		db	125 dup (0)	;AN000; up to 123 characters and the CR (4.0z)
 
 INSTEXE EXEC0 <0,Ldexec_Line,Ldexec_FCB,Ldexec_FCB>  ;AN000;
 
@@ -700,6 +701,7 @@ Skip_Free_SYSINITBASE:			       ;AN013;
 	PUSH	CS
 	POP	DS
 ASSUME	DS:SYSINITSEG
+	call	Boot_Shell		; F8: AUTOEXEC.BAT?  F5 or no: /D (4.0z)
 ;
 ; SET UP THE PARAMETERS FOR COMMAND
 ;
@@ -1778,18 +1780,20 @@ InstallFilename:				;AN000;  skip the file name
 	jmp	InstallFilename 		;AN000;
 Got_InstallParm:				;AN000;  copy the parameters to Ldexec_parm
 	lodsb					;AN000;
-	mov	es:[di], al			;AN000;
+	cmp	al, CR				; the line ends at its CR, or at its
+	je	Done_InstallParm		;  LF if it has none (4.0z)
 	cmp	al, LF				;AN000;AN028;  line feed?
 	je	Done_InstallParm		;AN000;AN028;
+	cmp	cl, 123 			; all a command line holds: the rest
+	jae	Got_InstallParm 		;  of a longer one is dropped
+	mov	es:[di], al			;AN000;
 	inc	cl				;AN000;  # of char. in the parm.
 	inc	di				;AN000;
 	jmp	Got_Installparm 		;AN000;
 Done_Installparm:				;AN000;
+	mov	byte ptr es:[di], CR		; the CR ends the command line, and
+	inc	cl				;  the count takes in the space
 	mov	byte ptr cs:[Ldexec_line], cl	;AN000;  length of the parm.
-	cmp	cl, 0				;AN015;If no parm, then
-	jne	Install_Seg_Set 		;AN015; let the parm area
-	mov	byte ptr cs:[Ldexec_Start],CR	;AN015;   starts with CR.
-Install_Seg_Set:				;AN015;
 	mov	word ptr cs:0, 0		;AN000;  Make a null environment segment
 	mov	ax, cs				;AN000;   by overlap JMP instruction of SYSINITSEG.
 	mov	cs:[INSTEXE.EXEC0_ENVIRON],ax	;AN000; Set the environment seg.

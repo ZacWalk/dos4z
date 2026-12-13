@@ -96,6 +96,7 @@ ASSUME	CS:SYSINITSEG,DS:NOTHING,ES:NOTHING,SS:NOTHING
 
 	EXTRN  Stall:near
 	EXTRN  Error_Line:near
+	EXTRN  Confirm_Line:near			; 4.0z F8
 
 	PUBLIC Int24,Open_Dev,Organize,Mem_Err,Newline,CallDev,Badload
 	PUBLIC PrnDev,AuxDev,Config,Commnd,Condev,GetNum,BadFil,PrnErr
@@ -466,7 +467,8 @@ Skip_Line:				;AN000;
 	jne	Skip_Line		;AN000;
 	jmp	End_Commd_Line		;AN000; handle next command line
 
-GOTCOM: STOSB				;SAVE INDICATOR CHAR IN BUFFER
+GOTCOM: call	Confirm_Line		; F8: carry it out? (4.0z) No: AL='0'
+	STOSB				;SAVE INDICATOR CHAR IN BUFFER
 	mov	Cmd_Indicator, al	;AN000; save it for the future use.
 
 ORG2:	CALL	GET2			;SKIP the commad name UNTIL DELIMITER

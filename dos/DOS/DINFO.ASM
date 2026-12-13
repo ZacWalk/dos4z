@@ -97,6 +97,14 @@ ASSUME	DS:NOTHING
 	JB	GotVal			; yes, trust it.
 	fmt	TypInt,LevLog,<"Internal error: MaxClus <= FreeClus\n">
 DoScan:
+	invoke	FAT16FAST		; a 16-bit FAT with 512-byte sectors?
+	JNZ	ScanEach
+	PUSH	AX			; AH = FAT ID byte
+	invoke	FREECNT16		; DX = free count, BX = past the end
+	POP	AX
+	JC	Crit_Leave
+	JMP	SHORT ScanDone
+ScanEach:
 	XOR	DX,DX
 	DEC	CX
 SCANFREE:
@@ -107,6 +115,7 @@ SCANFREE:
 NOTFREECLUS:
 	INC	BX			; Next cluster
 	LOOP	SCANFREE
+ScanDone:
 	DEC	BX			; BX was next cluster.	Convert to
 ReturnVals:
 	DEC	BX			; count

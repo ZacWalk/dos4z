@@ -1594,10 +1594,19 @@ Trunc_Find_Extent:			;							   ;AN000;
        CALL FIND_EXTENT 		; find the extent					   ;AN000;
        jnc  Trunc_shrink_extent 	; found extent ??					   ;AN000;
 
-Trunc_No_Extent:			; extent not found
-       xor  di,di			; no, return DI = 0					   ;AN000;
-       clc				; clear carry
-       jmp  Trunc_exit			; exit							   ;AN000;
+Trunc_No_Extent:			; no extent holds the cluster: the ones
+       mov  cx,Logical_Clusnum		;  that start past it still map clusters
+       mov  si,Cur_Hdr_Ptr		;  the file no longer has, so delete the
+       mov  di,es:[si].FH_Next_Extn_Ptr ;  first of them and the rest (4.01)
+Trunc_Next_Past:
+       cmp  di,-1			; none past it?
+       jne  Trunc_Is_Past
+       jmp  Trunc_Exit
+Trunc_Is_Past:
+       cmp  cx,es:[di].EH_Logic_Clus_Num
+       jbe  Trunc_Delete_From		; this one starts past the cluster
+       mov  di,es:[di].EH_Next_Extn_Ptr
+       jmp  Trunc_Next_Past
 
 
 
@@ -1616,6 +1625,7 @@ Trunc_Shrink_Extent:
 ; First logical clus num matched. mark previous header or extent as last
 ;	  DI--->Extent found (starting extent)
 ;--------------------------------------------------------------------------
+Trunc_Delete_From:
        mov  si,es:[di].EH_Prev_Extn_Ptr   ; SI-->Previous extent				   ;AN000;
        cmp  si, -1			  ; any previous extent ??				   ;AN000;
        je   trunc_no_prev		  ; no, jump						   ;AN000;
@@ -1630,7 +1640,6 @@ Trunc_Shrink_Extent:
 Trunc_No_Prev:
        mov  si,Cur_Hdr_Ptr		  ; get current header					   ;AN000;
        mov  es:[si].FH_Next_Extn_Ptr,-1   ; mark header for no extent				;AN000;
-       mov  es:[si].FH_MRU_Extn_Ptr, -1
        mov  si,di			  ; save the current extent ptr 			   ;AN000;
        mov  cx, 0			  ; CX = buffer release counter 			   ;AN000;;AN000;
        jmp  short trunc_more		  ; release the extent					   ;AN000;
@@ -1680,8 +1689,8 @@ TRUNC_LOOP:				 ; loop for subsequent extents
 
 Trunc_Mark_Prev_Hdr:
        mov   di, Cur_Hdr_Ptr		 ; DI = address of current header
-       mov   es:[di].FH_Next_Extn_Ptr,-1   ; mark header for no extent				 ;AN000;
-       mov   es:[di].FH_MRU_Extn_Ptr, -1
+       mov   es:[di].FH_MRU_Extn_Ptr, -1 ; no extent left in the LRU list; the
+					 ; extent chain is the caller's (4.01)
        jmp   short Trunc_Chk_Next_Ext		 ; look for next extent
 
 ;-----------------------------------------------------------------------------

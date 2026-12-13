@@ -1,4 +1,4 @@
-# make-dos.ps1 — Build MS-DOS 4.0 with its original 1988 toolchain, run by demu
+﻿# make-dos.ps1 — Build MS-DOS 4.0 with its original 1988 toolchain, run by demu
 #
 # demu, which runs the 16-bit tools, and dimg, which makes the disk images,
 # come from libdos (https://github.com/ZacWalk/libdos): the release pinned
@@ -29,6 +29,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "libdos-tools.ps1")
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $srcDir = Join-Path $root "dos"
 $toolsDir = Join-Path $srcDir "TOOLS"
@@ -153,8 +154,9 @@ function Invoke-Nmake($componentDir, $componentName) {
     Push-Location $componentDir
     try {
         # -r: the repository is the emulated drive C:, wherever it is checked out
-        $output = & $demuExe -r $root (Join-Path $toolsDir "NMAKE.EXE") 2>&1 | Out-String
-        $exitCode = $LASTEXITCODE
+        $tool = Invoke-LibdosTool $demuExe @("-r", $root, (Join-Path $toolsDir "NMAKE.EXE"))
+        $output = $tool.Output | Out-String
+        $exitCode = $tool.ExitCode
 
         $output | Out-File -FilePath $logFile -Encoding ASCII
 
@@ -200,8 +202,9 @@ function Build-DiskInfo {
     $dir = Get-ComponentDir "diskinfo"
     $logFile = Join-Path $logDir "diskinfo.log"
     New-Item -ItemType Directory -Path $logDir -Force | Out-Null
-    $output = & $demuExe --cc (Join-Path $dir "DISKINFO.C") -o (Join-Path $dir "DISKINFO.COM") 2>&1 | Out-String
-    $exitCode = $LASTEXITCODE
+    $tool = Invoke-LibdosTool $demuExe @("--cc", (Join-Path $dir "DISKINFO.C"), "-o", (Join-Path $dir "DISKINFO.COM"))
+    $output = $tool.Output | Out-String
+    $exitCode = $tool.ExitCode
     $output | Out-File -FilePath $logFile -Encoding ASCII
     if ($Verbose) { Write-Host $output }
     if ($exitCode -ne 0) {
@@ -243,8 +246,9 @@ function Build-CmdSubdirs {
 
         Push-Location $subDir
         try {
-            $output = & $demuExe -r $root (Join-Path $toolsDir "NMAKE.EXE") 2>&1 | Out-String
-            $exitCode = $LASTEXITCODE
+            $tool = Invoke-LibdosTool $demuExe @("-r", $root, (Join-Path $toolsDir "NMAKE.EXE"))
+            $output = $tool.Output | Out-String
+            $exitCode = $tool.ExitCode
 
             "=== $sub ===" | Out-File -FilePath $logFile -Append -Encoding ASCII
             $output | Out-File -FilePath $logFile -Append -Encoding ASCII
@@ -453,8 +457,9 @@ function New-DiskImage {
         $p = Join-Path $binDir $u
         if (Test-Path $p) { $fArgs360 += @("-f", $p) }
     }
-    & $dimgExe -o $img360 -b $binDir -s 360 -l "MSDOS4" -v @fArgs360
-    if ($LASTEXITCODE -eq 0) {
+    $tool = Invoke-LibdosTool $dimgExe (@("-o", $img360, "-b", $binDir, "-s", "360", "-l", "MSDOS4", "-v") + $fArgs360)
+    $tool.Output
+    if ($tool.ExitCode -eq 0) {
         Write-Ok "Disk image: $img360"
     } else {
         Write-Fail "360KB disk image creation failed"
@@ -480,8 +485,9 @@ function New-DiskImage {
         $p = Join-Path $binDir $u
         if (Test-Path $p) { $fArgs += @("-f", $p) }
     }
-    & $dimgExe -o $img1440 -b $binDir -s 1440 -l "MSDOS4" -v @fArgs
-    if ($LASTEXITCODE -eq 0) {
+    $tool = Invoke-LibdosTool $dimgExe (@("-o", $img1440, "-b", $binDir, "-s", "1440", "-l", "MSDOS4", "-v") + $fArgs)
+    $tool.Output
+    if ($tool.ExitCode -eq 0) {
         Write-Ok "Disk image: $img1440"
     } else {
         Write-Fail "1.44MB disk image creation failed"

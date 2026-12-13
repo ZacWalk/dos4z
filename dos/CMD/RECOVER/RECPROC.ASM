@@ -194,6 +194,9 @@ Procedure Read_once				;				;an005;bgb
 ;    perform a disk read for less than sectors-per-64k				;an005;bgb
 ;=========================================================================	;an005;bgb
 procedure      write_disk							;an005;bgb
+	savereg <ax,bx,cx,dx,es>		; as read_disk does: WrtFat writes
+						; the next FAT copy from the same
+						; registers (4.0z)
 	mov	Read_Write_Relative.Start_Sector_High,bp;		       ;;an027;bgb;an023;bgb
 	call	seg_adj 		;an000;calc new seg:off 		;an005;bgb
 ;	$DO				; do while more than 64k		;an005;bgb
@@ -216,6 +219,7 @@ $$DO5:
 	JMP SHORT $$DO5
 $$EN5:
 	call	write_once		;an000;read it				;an005;bgb
+	restorereg <es,dx,cx,bx,ax>
 	ret									;an005;bgb
 write_disk	endp								;an005;bgb
 										;an005;bgb

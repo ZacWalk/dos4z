@@ -13,6 +13,13 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
+    - name: Native tool runner tests
+      shell: pwsh
+      run: |
+        .\tests\test-tools.ps1
+        powershell.exe -NoProfile -NonInteractive -File .\tests\test-tools.ps1
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
     # Downloads demu and dimg from the libdos release pinned in make-dos.ps1
     - name: Build MS-DOS 4.0
       shell: pwsh

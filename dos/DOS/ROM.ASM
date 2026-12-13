@@ -683,6 +683,11 @@ ads1:
 FINDFRE:
         INC     BX
         Assert      ISDPB,<ES,BP>,"Alloc/findfre"
+        invoke  FAT16FAST       ; a 16-bit FAT with 512-byte sectors?
+        jnz     afind
+        invoke  NEXTFREE16      ; skip to the next free cluster
+        jc      ads4            ; FAT error             [INTERR?]
+afind:
         CMP     BX,ES:[BP.dpb_max_cluster]
         JBE     aupk
         jmp     ads7            ; at end of disk

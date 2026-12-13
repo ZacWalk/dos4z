@@ -621,6 +621,9 @@ GETTRK:
 	JNZ	TRKFND				;No - check error conditions
 	JMP	DRTFAT				;Yes
 TRKFND:
+	mov	bx,word ptr Relative_Sector_High ; a bad sector past 32 MB is never
+	or	bx,bx				 ;  in the system area (4.01)
+	jnz	CLRTEST
 	mov	bx,word ptr Relative_Sector_Low ;get the low word of the sector ;an000; dms;
 	CMP	BX,STARTSECTOR			;Are any sectors in the system area bad?
 	JAE	CLRTEST 			; MZ 2.26 unsigned compare
@@ -646,6 +649,9 @@ CLRTEST:
 	ADD	AX,STARTSECTOR
 	MOV	SYSTRKS,AX			;Space FAT,Dir,and system files require
 CMPTRKS:
+	mov	bx,word ptr Relative_Sector_High ; nor where the system files go
+	or	bx,bx				 ;  (4.01)
+	jnz	BAD100
 	mov	bx,word ptr Relative_Sector_Low ;get the low word of the sector ;an000; dms;
 	CMP	BX,SYSTRKS
 	JA	BAD100				; MZ 2.26 unsigned compare

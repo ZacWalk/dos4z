@@ -369,8 +369,8 @@ $P_Val_List	   ends 		;AN000;
 ;      list.
 ;
 ;      YEAR: If the input value for the year is less than 100, parser
-;	     adds 1900 to it.  For example, when 87 is input to parser for
-;	     the year value, he returns 1987.
+;	     adds 1900 to it, or 2000 if it is below 80.  For example, 87
+;	     is returned as 1987 and 26 as 2026.
 ;---------------------------------------------------------------------------------------------------------
 
 ;-------------------------------- Result block structure

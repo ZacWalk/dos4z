@@ -24,6 +24,7 @@ SYSINITSEG	SEGMENT PUBLIC BYTE 'SYSTEM_INIT'
 	PUBLIC	INSUFMEMORY,BADCOUNTRYCOM
 	public	BadOrder,Errorcmd		;AN000;
 	public	BadParm 			;AN001;
+	public	BootBypass,BootConfirm,BootAskLine,BootAskAuto ; 4.0z F5 and F8
 
 
 ;include sysimes.inc

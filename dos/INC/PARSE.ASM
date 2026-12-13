@@ -1799,6 +1799,9 @@ $P_DateF02:				;AN000;
 	jae	$P_DateF03		;AN000;
 
 	add	dx,1900 		;AN000; set year 19xx
+	cmp	dx,1980 		; before DOS's dates begin?
+	jae	$P_DateF03
+	add	dx,100			; then 00-79 is 2000-2079
 $P_DateF03:				;AN000;
 	pop	bx			;AN000; recover CONTROL block
 	pop	si			;AN000; recover string pointer

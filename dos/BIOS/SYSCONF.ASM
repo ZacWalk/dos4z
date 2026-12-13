@@ -185,6 +185,8 @@ ASSUME	CS:SYSINITSEG,DS:NOTHING,ES:NOTHING,SS:NOTHING
 	PUBLIC DOCONF
 	PUBLIC GETCHR
 	public Multi_Pass		;AN018;AN026;
+	public	Confirm_Line, Boot_Shell	; 4.0z: F5 and F8 at start-up
+	EXTRN	BootBypass:BYTE,BootConfirm:BYTE,BootAskLine:BYTE,BootAskAuto:BYTE
 
 	public	MultDeviceFlag
 MultDeviceFlag	db	0		;AN001;
@@ -604,6 +606,11 @@ DOCONF:
 	MOV	AX,(CHAR_OPER SHL 8)	;GET SWITCH CHARACTER
 	INT	21H
 	MOV	[COMMAND_LINE+1],DL	; Set in default command line
+	MOV	[Boot_SwChar],DL	; and for the /D of F5 and F8 (4.0z)
+
+	call	Boot_Keys		; F5 or F8 pressed as DOS starts?
+	test	[Boot_Flags],BOOT_BYPASS
+	jnz	No_Config_sys		; F5: as if there were no CONFIG.SYS
 
 	MOV	DX,OFFSET CONFIG	;NOW POINTING TO FILE DESCRIPTION
 	MOV	AX,OPEN SHL 8		;OPEN FILE "CONFIG.SYS"
@@ -616,6 +623,179 @@ No_Config_sys:				;AN028;
 	mov	Multi_Pass_Id, 11	;AN028; set it to unreasonable number
 ENDCONF:
 	return
+
+;------------------------------------------------------------------------------
+; F5 and F8 at start-up (4.0z), as in MS-DOS 6.  F5, pressed as DOS starts,
+; skips CONFIG.SYS and AUTOEXEC.BAT.  F8 shows each CONFIG.SYS command and
+; asks whether to carry it out, then whether to run AUTOEXEC.BAT; at such a
+; question Esc carries out the rest of CONFIG.SYS without asking, and F5
+; skips it.  AUTOEXEC.BAT is skipped by starting the shell with /D, which
+; to COMMAND.COM also means no date and time prompt.
+;------------------------------------------------------------------------------
+BOOT_BYPASS	equ	01h		; F5: CONFIG.SYS is not read
+BOOT_CONFIRM	equ	02h		; F8: each command is asked about
+BOOT_YES_ALL	equ	04h		; Esc: the rest is carried out
+BOOT_NO_ALL	equ	08h		; F5: the rest is skipped
+BOOT_NO_AUTO	equ	10h		; the shell gets /D
+KEY_F5		equ	3F00h
+KEY_F8		equ	4200h
+
+Boot_Flags	db	0
+Boot_SwChar	db	'/'
+
+; Takes F5 or F8, and repeats of it, from the keyboard buffer: any other key
+; stays there for the program it was typed ahead for.
+Boot_Keys	proc	near
+	mov	ah,1
+	int	16h
+	jz	BK_Ret			; no key waiting
+	mov	bl,BOOT_BYPASS+BOOT_NO_AUTO
+	mov	dx,offset BootBypass
+	cmp	ax,KEY_F5
+	je	BK_Got
+	mov	bl,BOOT_CONFIRM
+	mov	dx,offset BootConfirm
+	cmp	ax,KEY_F8
+	jne	BK_Ret
+BK_Got:
+	mov	[Boot_Flags],bl
+	invoke	PRINT
+BK_Take:
+	xor	ah,ah
+	int	16h
+	mov	ah,1
+	int	16h
+	jz	BK_Ret
+	cmp	ax,KEY_F5
+	je	BK_Take
+	cmp	ax,KEY_F8
+	je	BK_Take
+BK_Ret:
+	ret
+Boot_Keys	endp
+
+; ORGANIZE calls this with AL the letter of a CONFIG.SYS command and ES:BP at
+; the start of its line, before anything of the line is overwritten.  After
+; F8 the line is shown, and AL becomes '0', a REM, if it is not to be carried
+; out.  No other register is changed.
+Confirm_Line	proc	near
+	test	[Boot_Flags],BOOT_CONFIRM
+	jz	CfL_Ret
+	cmp	al,'0'			; REM and COMMENT= need no answer
+	je	CfL_Ret
+	cmp	al,'Y'
+	je	CfL_Ret
+	test	[Boot_Flags],BOOT_YES_ALL
+	jnz	CfL_Ret
+	test	[Boot_Flags],BOOT_NO_ALL
+	jnz	CfL_Skip
+	push	ax
+	push	dx
+	push	si
+	mov	si,bp
+CfL_Show:
+	mov	dl,es:[si]
+	cmp	dl,CR
+	je	CfL_Ask
+	cmp	dl,LF
+	je	CfL_Ask
+	mov	ah,STD_CON_OUTPUT
+	int	21h
+	inc	si
+	jmp	CfL_Show
+CfL_Ask:
+	mov	dx,offset BootAskLine
+	call	Ask_YN			; carry set for no
+	pop	si
+	pop	dx
+	pop	ax
+	jnc	CfL_Ret
+CfL_Skip:
+	mov	al,'0'
+CfL_Ret:
+	ret
+Confirm_Line	endp
+
+; Shows the question at DX and waits for Y or Enter (carry clear), N (carry
+; set), Esc (yes, to this and the rest) or F5 (no, to this and the rest),
+; then shows the answer.  AX and DX destroyed.
+Ask_YN	proc	near
+	invoke	PRINT
+AYN_Key:
+	xor	ah,ah
+	int	16h
+	cmp	al,CR
+	je	AYN_Yes
+	cmp	al,1Bh			; Esc
+	je	AYN_YesAll
+	cmp	ax,KEY_F5
+	je	AYN_NoAll
+	and	al,not 20h		; Y and N in either case
+	cmp	al,'Y'
+	je	AYN_Yes
+	cmp	al,'N'
+	jne	AYN_Key
+AYN_No:
+	mov	dl,'N'
+	stc
+	jmp	short AYN_Show
+AYN_NoAll:
+	or	[Boot_Flags],BOOT_NO_ALL
+	jmp	AYN_No
+AYN_YesAll:
+	or	[Boot_Flags],BOOT_YES_ALL
+AYN_Yes:
+	mov	dl,'Y'
+	clc
+AYN_Show:
+	pushf
+	mov	ah,STD_CON_OUTPUT
+	int	21h
+	mov	dx,offset CRLFM
+	invoke	PRINT
+	popf
+	ret
+Ask_YN	endp
+
+; SYSINIT calls this once CONFIG.SYS is done, with DS = SYSINITSEG.  After
+; F8 it asks whether to run AUTOEXEC.BAT; after F5, or the answer no, it adds
+; /D to the shell's command line unless that has one already.  The line has
+; room for it: GETSHPARMS keeps SHELL='s parameters to 123 characters.
+Boot_Shell	proc	near
+	test	[Boot_Flags],BOOT_CONFIRM
+	jz	BSh_Auto
+	test	[Boot_Flags],BOOT_YES_ALL
+	jnz	BSh_Auto
+	test	[Boot_Flags],BOOT_NO_ALL
+	jnz	BSh_NoAuto
+	mov	dx,offset BootAskAuto
+	call	Ask_YN
+	jnc	BSh_Auto
+BSh_NoAuto:
+	or	[Boot_Flags],BOOT_NO_AUTO
+BSh_Auto:
+	test	[Boot_Flags],BOOT_NO_AUTO
+	jz	BSh_Ret
+	mov	si,offset COMMAND_LINE+1
+BSh_Find:
+	lodsb
+	or	al,al
+	jz	BSh_Add
+	cmp	al,[Boot_SwChar]
+	jne	BSh_Find
+	mov	al,[si]
+	and	al,not 20h
+	cmp	al,'D'
+	jne	BSh_Find
+	jmp	short BSh_Ret		; it has a /D already
+BSh_Add:
+	mov	byte ptr [si-1],' '
+	mov	al,[Boot_SwChar]
+	mov	[si],al
+	mov	word ptr [si+1],'D'	; and the 0 that ends the line
+BSh_Ret:
+	ret
+Boot_Shell	endp
 
 
 BADOP:	MOV	DX,OFFSET BADOPM	;WANT TO PRINT COMMAND ERROR "Unrecognized command..."
@@ -2306,6 +2486,8 @@ STORESHELL1:
 	JZ	GETSHPARMS
 	CMP	AL," "
 	JB	ENDSH
+	CMP	DI,OFFSET COMMND+63	; COMMND is 64 bytes: the rest of a
+	JAE	STORESHELL		;  longer name is dropped (4.0z)
 	MOV	[DI],AL
 	INC	DI
 	JMP	STORESHELL
@@ -2325,7 +2507,9 @@ PARMLOOP:
 	CALL	GETCHR
 	CMP	AL," "
 	JB	ENDSH
-	MOV	[DI],AL
+	CMP	DI,OFFSET COMMAND_LINE+1+123	; COMMAND_LINE is 128 bytes: the
+	JAE	PARMLOOP		;  rest of a longer line is dropped,
+	MOV	[DI],AL 		;  leaving room for Boot_Shell's /D
 	INC	DI
 	JMP	PARMLOOP
 

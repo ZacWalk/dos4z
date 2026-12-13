@@ -113,6 +113,14 @@
 ;		 as it is.
 :def 15 ERRORCMD DB	"Error in CONFIG.SYS line ","$"
 
+; 4.0z - PRINTED when F5 or F8 is pressed as DOS starts, and the questions F8
+;   asks after each CONFIG.SYS command, which is shown first, and about
+;   AUTOEXEC.BAT.
+:def 23 BootBypass DB	13,10,"MS-DOS is bypassing your CONFIG.SYS and AUTOEXEC.BAT files.",13,10,"$"
+:def 24 BootConfirm DB	13,10,"MS-DOS will prompt you to confirm each CONFIG.SYS command.",13,10,"$"
+:def 25 BootAskLine DB	" [Y,N]?$"
+:def 26 BootAskAuto DB	"Process AUTOEXEC.BAT [Y,N]?$"
+
 ;==================
 :class 4
 ;==================

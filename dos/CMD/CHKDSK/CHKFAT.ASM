@@ -68,36 +68,27 @@ PHONEY_STACK DW 5 DUP(0)							;ac048;bgb
 ;   Inputs:   es - fat table segment
 ;	      si - cluster number
 ;
-;   Outputs:  es - fat table segment + cluster seg
-;	      di - cluster offset
+;   Outputs:  es - fat table segment, plus 1000h for clusters 32768 and up
+;	      di - offset of the cell
 ;										;an005;bgb
 ; LARGE FAT SUPPORT								;an005;bgb
 ;*******************								;an005;bgb
 ; the offset into the fat table is cluster number times 2 (2 bytes per fat entry) ;an005;bgb
 ; This will result not only in the segment boundary being passed, but also in	;an005;bgb
-; a single-word math overflow.	  So, we calculate the the address as follows:	;an005;bgb
-; 0. start with cluster number (1-65535)					;an005;bgb
-; 1. divide by 8 to get the number of paragraphs per fat-cell  (0-8191) 	;an005;bgb
-;    remainder =					       (0-7)		;an005;bgb
-; 2. multiply the remainder by 2 to get offset in bytes        (0-15)		;an005;bgb
-; You now have a paragraph-offset number that you can use to calc the addr into ;an005;bgb
-; the fat table.  To get the physical addr you must add it to the offset of the ;an005;bgb
-; table in memory.								;an005;bgb
-; 3. add the paras to the segment register					;an005;bgb
-; 4. add the offset to the offset register					;an005;bgb
+; a single-word math overflow, which is the carry out of the shift: the cell is
+; then in the second 64K of the table.  (A DIV by 8 used to split the cluster
+; number into paragraphs and an offset; it cost 150 clocks a cell on an 8088.)
 ;****************************************************************************** ;an005;bgb
 Procedure calc_fat_addr,near							;an005;bgb
-    savereg <ax,bx,dx>		    ;						;an005;bgb
-    mov     ax,si		     ;get cluster number from si
-    mov     bx,0008h		    ; div by para (* 2 bytes per clus)	;an005;bgb
-    xor     dx,dx		    ; zero dx for word divide			;an005;bgb
-    div     bx			    ; do it				    ;an022;bgb;bgb
-    mov     bx,es		    ; get fat table segment			;an005;bgb
-    add     bx,ax		    ; add number of paras to the cluster	;an005;bgb
-    mov     es,bx		    ; move it back				;an005;bgb
-    shl     dx,1		    ; remainder times 2 			;an005;bgb
-    mov     di,dx		    ; offset = 00 + remainder			;an005;bgb
-    restorereg <dx,bx,ax>							;an005;bgb
+    mov     di,si		    ;get cluster number from si
+    shl     di,1		    ;offset of the cell
+    jnc     cfa_ret		    ;in the first 64K of the table
+    push    ax
+    mov     ax,es
+    add     ax,1000h		    ;in the second 64K
+    mov     es,ax
+    pop     ax
+cfa_ret:
   return									;an005;bgb
 EndProc calc_fat_addr								;an005;bgb
 
@@ -899,7 +890,11 @@ REWRITE:
 ASSUME	DS:NOTHING
 	mov	cx,[bx.dpb_FAT_size]		;Sectors for one fat (DCR)	;AC000;
 	mov	DI,cx
-	mov	CL,[bx.dpb_FAT_count]		;Number of FATs
+	xor	cx,cx				; CH kept the FAT size's high byte:
+	mov	CL,[bx.dpb_FAT_count]		;Number of FATs ; with a 256-sector
+						; FAT the loop below ran 258 times
+						; over the root directory and data
+						; (4.0z; MS-DOS 6.22 fix M106)
 	mov	dx,[bx.dpb_first_FAT]		;First sector of FAT
 	PUSH	CS
 	POP	DS

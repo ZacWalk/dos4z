@@ -362,6 +362,174 @@ ENDIF
 
 EndProc MAPCLUSTER
 
+Break	<FAT16 SCANS - FIND AND COUNT FREE CLUSTERS A SECTOR AT A TIME>
+
+; Counting the free clusters, or looking for the next one, with UNPACK
+; costs some 900 clocks a cluster: about 12 seconds for the 65,524
+; clusters of a 2 GB drive on a 4.77 MHz 8088.  On a 16-bit FAT with
+; 512-byte sectors, the routines below get each FAT sector once, through
+; the buffers as MAPCLUSTER does, and look through its 256 entries with
+; REPE/REPNE SCASW instead.
+
+; Inputs:
+;	ES:BP Points to DPB
+; Outputs:
+;	Zero set if the FAT is 16-bit and its sectors are 512 bytes, so
+;	FREECNT16 and NEXTFREE16 can be used
+; No registers affected
+
+	procedure   FAT16FAST,NEAR
+	ASSUME	DS:NOTHING,ES:NOTHING
+
+	CMP	ES:[BP.dpb_max_cluster],4096-10
+	JB	F16F_Ret		; NZ: a 12-bit FAT
+	CMP	ES:[BP.dpb_sector_size],512
+F16F_Ret:
+	return
+EndProc FAT16FAST
+
+; Inputs:
+;	ES:BP Points to DPB of a 16-bit FAT with 512-byte sectors
+;	BX Is a cluster number, 2 <= BX <= dpb_max_cluster
+;	DS = DOSGROUP
+; Function:
+;	Get the FAT sector holding the entry of cluster BX into a buffer
+; Outputs:
+;	Carry set if failed (currently user FAILed to I 24), DS = DOSGROUP
+;	Else DS:SI Points to the entry of cluster BX
+;	     CX = number of entries from there to the end of the sector or
+;	     to dpb_max_cluster, whichever is less
+; AX, DI destroyed
+
+	procedure   FAT16SEC,NEAR
+	DOSAssume   CS,<DS>,"Fat16Sec"
+	ASSUME	ES:NOTHING
+
+	PUSH	DX
+	PUSH	BX
+	MOV	DL,BH			; 256 entries in a sector
+	XOR	DH,DH
+	ADD	DX,ES:[BP.dpb_first_FAT]
+	MOV	[HIGH_SECTOR],0
+	XOR	AL,AL			; read the sector in
+	MOV	SI,1			; it is a FAT sector
+	invoke	GETBUFFRB
+	POP	BX
+	POP	DX
+	JC	F16S_Ret
+	MOV	CX,ES:[BP.dpb_max_cluster]
+	SUB	CX,BX
+	INC	CX			; entries up to the last cluster
+	MOV	AL,BL
+	XOR	AH,AH
+	NEG	AX
+	ADD	AX,256			; entries to the end of the sector
+	CMP	CX,AX
+	JB	F16S_Point
+	MOV	CX,AX
+F16S_Point:
+	MOV	AL,BL
+	XOR	AH,AH
+	SHL	AX,1
+	LDS	SI,[CURBUF]
+ASSUME	DS:NOTHING
+	ADD	SI,BUFINSIZ
+	ADD	SI,AX			; clears carry
+F16S_Ret:
+	return
+EndProc FAT16SEC
+
+; Inputs:
+;	ES:BP Points to DPB of a 16-bit FAT with 512-byte sectors
+;	DS = DOSGROUP
+; Outputs:
+;	Carry set if failed (currently user FAILed to I 24)
+;	Else DX = number of clusters from 2 to dpb_max_cluster that are free
+;	     BX = dpb_max_cluster + 1
+; AX, CX, SI, DI destroyed
+
+	procedure   FREECNT16,NEAR
+	DOSAssume   CS,<DS>,"FreeCnt16"
+	ASSUME	ES:NOTHING
+
+	XOR	DX,DX
+	MOV	BX,2
+FC16_Sector:
+	CALL	FAT16SEC		; DS:SI -> entry of BX, CX entries
+	JC	FC16_Ret
+	ADD	BX,CX			; first cluster after them
+	PUSH	ES
+	PUSH	DS
+	POP	ES
+	MOV	DI,SI
+	XOR	AX,AX
+FC16_Free:
+	MOV	SI,CX
+	REPE	SCASW			; a run of free entries
+	JNE	FC16_Used
+	ADD	DX,SI			; free up to the end
+	JMP	SHORT FC16_Next
+FC16_Used:
+	SUB	SI,CX			; entries looked at, the last in use
+	DEC	SI
+	ADD	DX,SI
+	JCXZ	FC16_Next
+	REPNE	SCASW			; a run of entries in use
+	JNE	FC16_Next
+	INC	DX			; and the free one that ended it
+	JCXZ	FC16_Next
+	JMP	FC16_Free
+FC16_Next:
+	POP	ES
+	Context DS
+	CMP	BX,ES:[BP.dpb_max_cluster]
+	JBE	FC16_Sector
+	CLC
+FC16_Ret:
+	return
+EndProc FREECNT16
+
+; Inputs:
+;	ES:BP Points to DPB of a 16-bit FAT with 512-byte sectors
+;	BX = Cluster number to start looking at
+;	DS = DOSGROUP
+; Outputs:
+;	Carry set if failed (currently user FAILed to I 24)
+;	Else BX = first free cluster from the input BX on, or
+;	     dpb_max_cluster + 1 if there is none
+; AX, SI, DI destroyed
+
+	procedure   NEXTFREE16,NEAR
+	DOSAssume   CS,<DS>,"NextFree16"
+	ASSUME	ES:NOTHING
+
+	PUSH	CX
+NF16_Sector:
+	CMP	BX,ES:[BP.dpb_max_cluster]
+	JA	NF16_Ret		; none left; carry clear
+	CALL	FAT16SEC		; DS:SI -> entry of BX, CX entries
+	JC	NF16_Ret
+	PUSH	ES
+	PUSH	DS
+	POP	ES
+	MOV	DI,SI
+	XOR	AX,AX
+	MOV	SI,CX
+	REPNE	SCASW			; look for a free entry
+	POP	ES
+	Context DS
+	JE	NF16_Found
+	ADD	BX,SI			; none in this sector
+	JMP	NF16_Sector
+NF16_Found:
+	SUB	SI,CX			; entries looked at, the last free
+	DEC	SI
+	ADD	BX,SI			; clears carry
+NF16_Ret:
+	POP	CX
+	return
+EndProc NEXTFREE16
+
 Break	<FATREAD_SFT/FATREAD_CDS -- CHECK DRIVE GET FAT>
 
 ; Inputs:

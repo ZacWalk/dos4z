@@ -130,12 +130,12 @@ WRITE_OK:
 
 	CALL	DIV32			;F.C. perform 32 bit divide		;AN000;
 	MOV	BX,AX			; Save last full sector
-	OR	DX,DX
+	PUSH	[HIGH_SECTOR]		; before the decrement: BX goes with
+	OR	DX,DX			;  this value further on (PD0255)
 	JNZ	CALCLUS
 	SUB	AX,1			; AX must be zero base indexed		;AC000;
 	SBB	[HIGH_SECTOR],0 	;F.C. >32mb				;AN000;
 CALCLUS:
-	PUSH	[HIGH_SECTOR]		;F.C. >32mb				;AN000;
 	CALL	SHR32			;F.C. >32mb				;AN000;
 	CMP	[HIGH_SECTOR],0 	; last cluster past 65535? the high word
 	POP	[HIGH_SECTOR]		;F.C. >32mb				;AN000;
@@ -165,13 +165,13 @@ CALCLUS16:
 
 	DIV	ES:[BP.dpb_sector_size]
 	MOV	CX,AX		; Save last full sector of current file
-	OR	DX,DX
+	MOV	DI,[HIGH_SECTOR_TEMP]	; round up in DI: HIGH_SECTOR_TEMP goes
+	OR	DX,DX			;  with CX further on (PD0255)
 	JZ	NORNDUP
 	ADD	AX,1		; Round up if any remainder			;AC000;
-	ADC	[HIGH_SECTOR_TEMP],0	;F.C. >32mb				;AN000;
+	ADC	DI,0
 NORNDUP:
-	PUSH	[HIGH_SECTOR_TEMP]	;F.C. >32mb				;AN000;
-	POP	WORD PTR [VALSEC+2]	;F.C. >32mb				;AN000;
+	MOV	WORD PTR [VALSEC+2],DI
 	MOV	WORD PTR [VALSEC],AX  ;Number of sectors that have been written
 	XOR	AX,AX
 	MOV	WORD PTR [GROWCNT],AX
